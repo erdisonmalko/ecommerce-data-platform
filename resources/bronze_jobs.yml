@@ -1,0 +1,15 @@
+resources:
+
+  jobs:
+
+    bronze_test_job:
+
+      name: ecommerce-bronze-test
+
+      tasks:
+
+        - task_key: bronze_test_task
+
+          notebook_task:
+
+            notebook_path: ../src/bronze/bronze_test.py

@@ -1,0 +1,20 @@
+bundle:
+
+  name: ecommerce-data-platform
+
+
+include:
+
+  - resources/*.yml
+
+
+workspace:
+
+  host: https://dbc-28df563e-5a71.cloud.databricks.com/
+
+
+targets:
+
+  dev:
+
+    default: true

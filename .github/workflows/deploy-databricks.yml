@@ -1,0 +1,93 @@
+name: Deploy Databricks Bundle
+
+
+on:
+
+  push:
+
+    branches:
+      - main
+      - develop
+
+  pull_request:
+
+
+jobs:
+
+  deploy:
+
+    runs-on: ubuntu-latest
+
+
+    env:
+
+      DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+
+      DATABRICKS_CLIENT_ID: ${{ secrets.CLIENT_ID }}
+
+      DATABRICKS_CLIENT_SECRET: ${{ secrets.CLIENT_SECRET }}
+
+
+    steps:
+
+      - name: Checkout repository
+
+        uses: actions/checkout@v4
+
+
+      - name: Install Python
+
+        uses: actions/setup-python@v5
+
+        with:
+
+          python-version: "3.12"
+
+
+      - name: Install Databricks CLI
+
+        run:
+
+          curl -fsSL https://raw.githubusercontent.com/databricks/setup-cli/main/install.sh | sh
+
+
+      - name: Verify Databricks CLI
+
+        run:
+
+          databricks --version
+
+
+      - name: Determine deployment target
+
+        id: target
+
+        shell: bash
+
+        run: |
+
+          if [[ "${GITHUB_REF}" == "refs/heads/main" ]]; then
+
+            echo "target=prod" >> $GITHUB_OUTPUT
+
+          else
+
+            echo "target=dev" >> $GITHUB_OUTPUT
+
+          fi
+
+
+      - name: Validate Bundle
+
+        run:
+
+          databricks bundle validate \
+          -t ${{ steps.target.outputs.target }}
+
+
+      - name: Deploy Bundle
+
+        run:
+
+          databricks bundle deploy \
+          -t ${{ steps.target.outputs.target }}
