@@ -23,7 +23,7 @@ bronze_df = (
     )
     .withColumn(
         "_source_file",
-        F.input_file_name()
+        F.lit(source_path)
     )
 )
 
