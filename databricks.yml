@@ -65,8 +65,6 @@ targets:
         user_name: ${workspace.current_user.userName}
       - level: CAN_MANAGE
         group_name: dev-team-group
-      - level:  CAN_MANAGE
-        service_principal_name: e-commers-data-platform-sp-01
 
     workspace:
       root_path: /Workspace/Users/${workspace.current_user.userName}/.bundles/${bundle.name}/${bundle.target}
