@@ -1,15 +1,11 @@
 resources:
 
   jobs:
-
-    bronze_test_job:
-
-      name: ecommerce-bronze-test
+    bronze_ingestion:
+      name: ecommerce-bronze-ingestion
 
       tasks:
 
-        - task_key: bronze_test_task
-
+        - task_key: ingest_customers
           notebook_task:
-
-            notebook_path: ../src/bronze/bronze_test.py
+            notebook_path: ../src/bronze/ingest_customers.py
