@@ -42,7 +42,7 @@ targets:
 
     variables:
       catalog: ecommerce_dev
-      service_principal_name: e-commers-data-platform-sp-01
+      service_principal_name: c11759b2-bf60-4947-9965-4859d99bee33
 
     permissions:
       - level: CAN_MANAGE
@@ -57,7 +57,7 @@ targets:
 
     variables:
       catalog: ecommerce_prod
-      service_principal_name: e-commers-data-platform-sp-01
+      service_principal_name: c11759b2-bf60-4947-9965-4859d99bee33
 
 
     permissions:
