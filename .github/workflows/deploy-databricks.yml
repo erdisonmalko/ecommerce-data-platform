@@ -62,10 +62,8 @@ jobs:
 
       - name: Validate Bundle
         run:
-          databricks bundle validate \
-          -target ${{ steps.target.outputs.target }}
+          databricks bundle validate -t ${{ steps.target.outputs.target }}
 
       - name: Deploy Bundle
         run:
-          databricks bundle deploy \
-          -target ${{ steps.target.outputs.target }}
+          databricks bundle deploy -t ${{ steps.target.outputs.target }}
