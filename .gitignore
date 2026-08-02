@@ -10,3 +10,5 @@ scratch/**
 **/!explorations/README.md
 venv
 .venv
+
+*.json
