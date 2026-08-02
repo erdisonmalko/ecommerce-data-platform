@@ -1,20 +1,72 @@
 bundle:
-
   name: ecommerce-data-platform
+
+  databricks_cli_version: ">=0.230.0"
 
 
 include:
-
   - resources/*.yml
 
 
-workspace:
+variables:
 
-  host: https://dbc-28df563e-5a71.cloud.databricks.com/
+  catalog:
+    description: Unity Catalog name
+    default: ecommerce_dev
+
+
+  schema:
+    description: Default schema
+    default: bronze
+
+
+  git_branch:
+    description: Current git branch
+    default: main
+
+
+  service_principal_name:
+    description: Service principal used for Databricks jobs
+
+
+workspace:
+  host: https://dbc-28df563e-5a71.cloud.databricks.com
+
 
 
 targets:
-
   dev:
-
     default: true
+
+    mode: development
+
+    variables:
+      catalog: ecommerce_dev
+      service_principal_name: e-commers-data-platform-sp-01
+
+    permissions:
+      - level: CAN_MANAGE
+        user_name: ${workspace.current_user.userName}
+
+    workspace:
+      root_path: /Workspace/Users/${workspace.current_user.userName}/.bundles/${bundle.name}/${bundle.target}
+
+
+  prod:
+    mode: production
+
+    variables:
+      catalog: ecommerce_prod
+      service_principal_name: e-commers-data-platform-sp-01
+
+
+    permissions:
+      - level: CAN_MANAGE
+        user_name: ${workspace.current_user.userName}
+      - level: CAN_MANAGE
+        group_name: dev-team-group
+      - level:  CAN_MANAGE
+        service_principal_name: e-commers-data-platform-sp-01
+
+    workspace:
+      root_path: /Workspace/Users/${workspace.current_user.userName}/.bundles/${bundle.name}/${bundle.target}
