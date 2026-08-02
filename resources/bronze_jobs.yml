@@ -9,3 +9,11 @@ resources:
         - task_key: ingest_customers
           notebook_task:
             notebook_path: ../src/bronze/ingest_customers.py
+        
+        - task_key: ingest_products
+          notebook_task:
+            notebook_path: ../src/bronze/ingest_products.py
+        
+        - task_key: ingest_orders
+          notebook_task:
+            notebook_path: ../src/bronze/ingest_orders.py
