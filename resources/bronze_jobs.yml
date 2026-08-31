@@ -4,6 +4,9 @@ resources:
     bronze_ingestion:
       name: ecommerce-bronze-ingestion
 
+      parameters:
+        catalog: ${var.catalog}
+
       tasks:
 
         - task_key: ingest_customers
