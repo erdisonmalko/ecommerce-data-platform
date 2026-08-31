@@ -5,7 +5,8 @@ resources:
       name: ecommerce-bronze-ingestion
 
       parameters:
-        catalog: ${var.catalog}
+      - name: "catalog"
+        default: ${var.catalog}
 
       tasks:
 
