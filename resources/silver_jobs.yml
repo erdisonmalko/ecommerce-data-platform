@@ -1,0 +1,11 @@
+resources:
+
+  jobs:
+    silver_transformation:
+      name: ecommerce-silver-transformation
+
+      tasks:
+
+        - task_key: clean_customers
+          notebook_task:
+            notebook_path: ../src/silver/clean_customers.py
