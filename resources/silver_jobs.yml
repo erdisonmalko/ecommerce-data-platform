@@ -14,3 +14,7 @@ resources:
         - task_key: clean_customers
           notebook_task:
             notebook_path: ../src/silver/clean_customers.py
+
+        - task_key: clean_products
+          notebook_task:
+            notebook_path: ../src/silver/clean_products.py
