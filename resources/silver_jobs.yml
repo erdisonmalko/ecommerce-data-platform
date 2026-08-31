@@ -4,6 +4,9 @@ resources:
     silver_transformation:
       name: ecommerce-silver-transformation
 
+      parameters:
+        catalog: ${var.catalog}
+        
       tasks:
 
         - task_key: clean_customers
