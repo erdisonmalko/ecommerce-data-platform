@@ -18,3 +18,10 @@ resources:
         - task_key: clean_products
           notebook_task:
             notebook_path: ../src/silver/clean_products.py
+            
+        - task_key: clean_orders
+          depends_on:
+            - task_key: clean_customers
+            - task_key: clean_products
+          notebook_task:
+            notebook_path: ../src/silver/clean_orders.py
