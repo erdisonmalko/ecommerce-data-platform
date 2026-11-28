@@ -19,6 +19,8 @@ The [`ecommerce-medallion-pipeline`](../../bundle/resources/ecommerce_pipeline.y
 job runs the existing Bronze ingestion, Silver transformation, and Gold
 transformation jobs in sequence. Each layer job remains independently
 runnable; Gold dimensions still run in parallel before the fact table.
+The Bronze job first creates the target catalog, medallion schemas, and raw
+volume if needed. Delta tables are created on their first write.
 
 | Target | Catalog | Purpose |
 |---|---|---|
@@ -48,6 +50,7 @@ the local Spark test suite in a container. See the
 
 - Infrastructure and job definitions are version controlled.
 - Development and production catalogs remain isolated.
+- The run-as service principal needs catalog, schema, and volume creation privileges for first-time setup.
 - The workspace path and service principal are target-specific.
 - Bundle validation can fail before a deployment reaches the workspace.
 

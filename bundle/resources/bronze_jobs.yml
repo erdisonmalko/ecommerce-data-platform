@@ -9,15 +9,26 @@ resources:
         default: ${var.catalog}
 
       tasks:
+        - task_key: initialize_catalog
+          notebook_task:
+            notebook_path: ../src/common/initialize_catalog.py
+            base_parameters:
+              catalog: ${var.catalog}
 
         - task_key: ingest_customers
+          depends_on:
+            - task_key: initialize_catalog
           notebook_task:
             notebook_path: ../src/bronze/ingest_customers.py
         
         - task_key: ingest_products
+          depends_on:
+            - task_key: initialize_catalog
           notebook_task:
             notebook_path: ../src/bronze/ingest_products.py
         
         - task_key: ingest_orders
+          depends_on:
+            - task_key: initialize_catalog
           notebook_task:
             notebook_path: ../src/bronze/ingest_orders.py
