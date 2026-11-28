@@ -20,7 +20,11 @@ job runs the existing Bronze ingestion, Silver transformation, and Gold
 transformation jobs in sequence. Each layer job remains independently
 runnable; Gold dimensions still run in parallel before the fact table.
 The Bronze job first creates the target catalog, medallion schemas, and raw
-volume if needed. Delta tables are created on their first write.
+volume if needed. Delta tables are created on their first write. If the optional
+`shared_owner` key exists in the `ecommerce_scope` Databricks secret scope, setup
+attempts to grant that principal `ALL PRIVILEGES` on the selected catalog. Secret
+lookup or grant failures are logged and do not stop the job; the run-as service
+principal needs `READ` permission on the scope.
 
 | Target | Catalog | Purpose |
 |---|---|---|

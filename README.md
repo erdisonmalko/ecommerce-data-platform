@@ -90,6 +90,12 @@ ecommerce-data-platform/
 Delta tables are created automatically on their first `saveAsTable` write. The
 run-as service principal needs privileges to create catalogs, schemas, and volumes.
 The setup task creates the raw volume but does not upload source JSON files into it.
+Optionally add your Unity Catalog principal (for example, your workspace login) as
+the `shared_owner` key in the `ecommerce_scope` Databricks secret scope. The setup
+task attempts to grant that principal `ALL PRIVILEGES` on the selected catalog. If
+the secret is unavailable or the grant fails, the task logs the outcome and
+continues without the grant. The job's run-as service principal needs `READ`
+permission on the secret scope.
 
 ### Silver
 
