@@ -1,0 +1,27 @@
+resources:
+  jobs:
+    ecommerce_pipeline:
+      name: ecommerce-medallion-pipeline
+      description: Runs the Bronze, Silver, and Gold jobs in sequence.
+      tasks:
+        - task_key: bronze
+          run_job_task:
+            job_id: ${resources.jobs.bronze_ingestion.id}
+            job_parameters:
+              catalog: ${var.catalog}
+
+        - task_key: silver
+          depends_on:
+            - task_key: bronze
+          run_job_task:
+            job_id: ${resources.jobs.silver_transformation.id}
+            job_parameters:
+              catalog: ${var.catalog}
+
+        - task_key: gold
+          depends_on:
+            - task_key: silver
+          run_job_task:
+            job_id: ${resources.jobs.gold_transformation.id}
+            job_parameters:
+              catalog: ${var.catalog}

@@ -118,7 +118,7 @@ It includes:
 
 The order-level `unit_price` is retained as a transaction-time snapshot, allowing historical sales amounts to remain independent of subsequent product price changes.
 
-Gold transformations are orchestrated through a Databricks Job. The three dimensions execute in parallel, followed by the fact table.
+The `ecommerce-medallion-pipeline` job runs the Bronze, Silver, and Gold jobs in sequence. Each layer can still be run independently. Within Gold, the three dimensions execute in parallel, followed by the fact table.
 
 ## Gold Validation Results
 
@@ -201,7 +201,22 @@ pip install -r requirements.txt
 PYTHONPATH=bundle/src python -m pytest -q tests/test_common.py
 ```
 
-Run the Spark transformation tests with Java 17 and local PySpark:
+To run the Spark suite without installing Java and PySpark on the host, build and run
+the Docker test image:
+
+```bash
+docker build -f docker/Dockerfile -t ecommerce-spark-tests .
+docker run --rm -v "$PWD:/workspace" ecommerce-spark-tests
+```
+
+The image includes Java 17 and the pinned dependencies from `requirements.txt`, and
+runs the full test suite by default. To run only Spark transformation tests:
+
+```bash
+docker run --rm -v "$PWD:/workspace" ecommerce-spark-tests python -m pytest -q tests/spark
+```
+
+Alternatively, run Spark transformation tests directly with Java 17 and local PySpark:
 
 ```bash
 pip install -r requirements.txt
