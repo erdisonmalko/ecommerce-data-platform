@@ -1,233 +1,155 @@
 # E-Commerce Data Platform
 
-A production-inspired Data Engineering project that simulates the architecture of a modern analytics platform used by an e-commerce company.
+A production-inspired e-commerce data platform built with **Databricks**, **PySpark**,
+**Delta Lake**, and **Unity Catalog**. The project uses Databricks Asset Bundles (DAB)
+and GitHub Actions to deploy a Medallion Architecture across development and production.
 
-The objective is to design, implement, and operate an end-to-end data platform using technologies and engineering practices commonly found in enterprise environments. Rather than focusing on a single ETL pipeline, this project models the complete lifecycle of data—from ingestion to analytics—while emphasizing maintainability, scalability, testing, and deployment.
+## Current Status
 
----
+| Component | Status |
+|---|---|
+| Synthetic customer, product, and order data | Implemented |
+| Bronze ingestion jobs | Implemented |
+| Silver cleansing and quarantine jobs | Implemented |
+| Development and production bundle targets | Implemented |
+| GitHub Actions deployment workflow | Implemented |
+| Gold dimensions and fact table | Planned |
+| Automated PySpark tests | Planned |
 
-# Project Goals
+## Architecture
 
-This project aims to:
-
-* Build a complete Medallion Architecture (Bronze, Silver, Gold).
-* Process realistic business data at multiple stages of refinement.
-* Strengthen advanced SQL and PySpark skills through practical implementation.
-* Apply software engineering practices to Data Engineering.
-* Simulate a production-ready deployment workflow using Databricks Asset Bundles and GitHub Actions.
-* Produce documentation and architectural decisions comparable to those maintained by engineering teams.
-
----
-
-# High-Level Architecture
-
-```
-                     Source Systems
-                           │
-            Generated Data / External APIs
-                           │
-                           ▼
-                  Bronze Ingestion Layer
-                 (Raw Delta Lake Tables)
-                           │
-                           ▼
-                 Silver Transformation Layer
-            (Cleaned & Standardized Data)
-                           │
-                           ▼
-                  Gold Business Layer
-       (Facts, Dimensions & Business Metrics)
-                           │
-                           ▼
-              Analytics & Business Consumption
+```mermaid
+flowchart LR
+    Source["Synthetic JSON data"] --> Bronze["Bronze<br/>customer · product · order"]
+    Bronze --> Silver["Silver<br/>clean · validate · deduplicate · quarantine"]
+    Silver --> Gold["Gold<br/>dim_customer · dim_product · dim_date · fact_order"]
 ```
 
-Development is performed locally in Visual Studio Code using Databricks Asset Bundles (DABs). Code is version-controlled with GitHub, deployed through GitHub Actions, and executed as Databricks Jobs.
+The platform separates raw ingestion, trusted transformation, and analytical modeling:
 
----
+- **Bronze:** append source records to Delta tables and add ingestion metadata.
+- **Silver:** normalize fields, validate required values and relationships, quarantine
+  invalid records, and keep one record per business key.
+- **Gold:** planned star-schema dimensions and fact table for analytics.
 
-# Technology Stack
+See [Architecture](docs/architecture/README.md) and
+[Data model](docs/data-model/README.md) for details.
 
-| Category        | Technology                                             |
-| --------------- | ------------------------------------------------------ |
-| Language        | Python 3                                               |
-| Processing      | Apache Spark / PySpark                                 |
-| SQL             | Spark SQL                                              |
-| Storage         | Delta Lake                                             |
-| Data Catalog    | Unity Catalog                                          |
-| Development     | Visual Studio Code                                     |
-| Deployment      | Databricks Asset Bundles (DABs)                        |
-| CI/CD           | GitHub Actions                                         |
-| Compute         | Databricks Jobs                                        |
-| Version Control | Git                                                    |
-| Testing         | pytest                                                 |
-| Orchestration   | Databricks Workflows (initial), Apache Airflow (later) |
+## Technology Stack
 
----
+| Area | Technology |
+|---|---|
+| Processing | PySpark |
+| Storage | Delta Lake |
+| Governance | Unity Catalog |
+| Orchestration | Databricks Jobs |
+| Deployment | Databricks Asset Bundles |
+| CI/CD | GitHub Actions |
+| Source generation | Python and Faker |
+| Testing | pytest |
 
-# Project Structure
+## Repository Structure
 
-```
+```text
 ecommerce-data-platform/
-
+├── data/raw/                     # Generated JSON source files
+├── docs/                         # Architecture, data model, and contracts
+├── resources/                    # Bronze, Silver, and Gold job definitions
+├── scripts/
+│   ├── python/                   # Synthetic data generators
+│   └── sql/                      # Unity Catalog setup
 ├── src/
-│   ├── customers/
-│   ├── products/
-│   ├── orders/
-│   ├── payments/
-│   ├── inventory/
-│   └── common/
-│
-├── sql/
-│   ├── bronze/
-│   ├── silver/
-│   └── gold/
-│
-├── configs/
-├── tests/
-├── docs/
-├── resources/
-├── .github/
-├── databricks.yml
+│   ├── bronze/                   # Raw ingestion notebooks
+│   ├── silver/                   # Cleansing and validation notebooks
+│   ├── gold/                     # Planned dimensional modeling
+│   └── common/                   # Shared modules
+├── tests/                        # Test location
+├── .github/workflows/            # Databricks deployment workflow
+├── databricks.yml                # Bundle configuration
 └── README.md
 ```
 
-Each business domain owns its own Bronze, Silver, and Gold transformations, encouraging modular development and reducing coupling between pipelines.
-
----
-
-# Engineering Principles
-
-This repository follows several principles inspired by production Data Engineering environments:
-
-* Treat data pipelines as software projects.
-* Keep business logic inside reusable Python modules and SQL files.
-* Use notebooks only as execution or exploration entry points when necessary.
-* Maintain infrastructure and deployment as code.
-* Prefer modular, testable, and documented components over monolithic pipelines.
-* Introduce each technology only when it solves a real engineering problem.
-
----
-
-# Data Pipeline
-
-Each dataset flows through three logical layers:
+## Data Flow
 
 ### Bronze
 
-* Raw ingestion
-* Immutable source data
-* Minimal validation
-* Delta Lake storage
+- Reads JSON source files from Unity Catalog volumes.
+- Adds `_ingestion_timestamp` and `_source_file`.
+- Appends records to Delta tables under the selected catalog:
+  - `bronze.customers`
+  - `bronze.products`
+  - `bronze.orders`
 
 ### Silver
 
-* Data cleansing
-* Type standardization
-* Deduplication
-* Business rule validation
-* Incremental processing
+- Normalizes customer and product attributes.
+- Validates required fields and business rules.
+- Deduplicates by business key, retaining the newest ingestion.
+- Writes invalid records to quarantine tables.
+- Checks order references against Silver customers and products.
 
 ### Gold
 
-* Fact tables
-* Dimension tables
-* Aggregated metrics
-* Business KPIs
-* Analytics-ready datasets
+The planned star schema is:
 
----
+- `gold.dim_customers`
+- `gold.dim_products`
+- `gold.dim_date`
+- `gold.fact_orders`
 
-# Development Workflow
+Gold job definitions and transformations are not implemented yet.
 
-```
-Developer
-     │
-     ▼
-Visual Studio Code
-     │
-     ▼
-Databricks Asset Bundles
-     │
-     ▼
-GitHub Repository
-     │
-     ▼
-GitHub Actions
-     │
-     ▼
-Databricks Workspace
-     │
-     ▼
-Databricks Jobs
-     │
-     ▼
-Delta Lake + Unity Catalog
+## Environments
+
+| Target | Catalog | Purpose |
+|---|---|---|
+| `dev` | `ecommerce_dev` | Development and validation |
+| `prod` | `ecommerce_prod` | Production deployment |
+
+Jobs run as the service principal configured in `databricks.yml`.
+
+## Generate Source Data
+
+Install dependencies:
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
 ```
 
----
+Generate the sample datasets:
 
-# Roadmap
+```bash
+python scripts/python/generate_customers.py
+python scripts/python/generate_products.py
+python scripts/python/generate_orders.py
+```
 
-## Phase 1 – Foundation
+## Deploy the Bundle
 
-* Repository structure
-* Business domain modelling
-* Data generation
-* Bronze ingestion
+Validate and deploy to the development target:
 
-## Phase 2 – Core Data Platform
+```bash
+databricks bundle validate --target dev
+databricks bundle deploy --target dev
+```
 
-* Silver transformations
-* Gold data models
-* Advanced SQL
-* Data quality
+Validate and deploy to production:
 
-## Phase 3 – Production Engineering
+```bash
+databricks bundle validate --target prod
+databricks bundle deploy --target prod
+```
 
-* Automated deployment
-* Testing
-* Monitoring
-* Performance optimization
+GitHub Actions selects `prod` for pushes to `main` and `dev` for other branches.
 
-## Phase 4 – Enterprise Features
+## Documentation
 
-* Apache Airflow orchestration
-* Slowly Changing Dimensions
-* Incremental processing
-* Schema evolution
-* Observability
-* Cost optimization
-
----
-
-# Learning Objectives
-
-The project is designed to demonstrate practical knowledge in:
-
-* Data Engineering
-* PySpark
-* Spark SQL
-* Delta Lake
-* Data Modeling
-* Medallion Architecture
-* Data Quality
-* Software Engineering
-* CI/CD
-* Cloud-native Data Platforms
-
----
-
-# Future Enhancements
-
-Potential extensions include:
-
-* Streaming ingestion
-* Change Data Capture (CDC)
-* Data Contracts
-* Data Lineage
-* Infrastructure as Code
-* Monitoring dashboards
-* Performance benchmarking
-
----
+- [Documentation index](docs/README.md)
+- [Architecture ADRs](docs/architecture/README.md)
+- [Data model](docs/data-model/README.md)
+- [Unity Catalog guide](docs/unity-catalog-implementation-guide.md)
+- [Customer contract](docs/data-contracts/customers.md)
+- [Product contract](docs/data-contracts/products.md)
+- [Order contract](docs/data-contracts/orders.md)
