@@ -205,34 +205,34 @@ test, dependency, and workflow changes.
 
 ## Run Tests
 
+For local Make targets, install dependencies from the repository root:
+
+```bash
+pip install -r requirements.txt
+```
+
 Run the Spark-free unit tests with:
 
 ```bash
-pip install -r requirements.txt
-PYTHONPATH=bundle/src python -m pytest -q tests/test_common.py
+make test-unit
 ```
 
-To run the Spark suite without installing Java and PySpark on the host, build and run
-the Docker test image:
+Run both test suites directly with `make test` (requires Java 17 and the dependencies
+from `requirements.txt`). To run the full suite in Docker without setting up Spark
+on the host:
 
 ```bash
-docker build -f docker/Dockerfile -t ecommerce-spark-tests .
-docker run --rm -v "$PWD:/workspace" ecommerce-spark-tests
+make test-docker
 ```
 
-The image includes Java 17 and the pinned dependencies from `requirements.txt`, and
-runs the full test suite by default. To run only Spark transformation tests:
+`make docker-build` builds the image separately. The Docker image includes Java 17
+and the pinned dependencies from `requirements.txt`. Run only the Spark tests with:
 
 ```bash
-docker run --rm -v "$PWD:/workspace" ecommerce-spark-tests python -m pytest -q tests/spark
+make test-spark
 ```
 
-Alternatively, run Spark transformation tests directly with Java 17 and local PySpark:
-
-```bash
-pip install -r requirements.txt
-PYTHONPATH=bundle/src SPARK_LOCAL_IP=127.0.0.1 python -m pytest -q tests/spark
-```
+The Docker image is built automatically by `make test-docker`.
 
 GitHub Actions runs both test suites before deploying the bundle.
 
