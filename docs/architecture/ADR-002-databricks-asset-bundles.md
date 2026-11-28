@@ -15,6 +15,11 @@ Manage Databricks resources with a Databricks Asset Bundle rooted at
 `bundle/resources/*.yml`, exposes the Unity Catalog name and execution identity as
 deployment variables, and syncs only `bundle/src/` to the workspace.
 
+The [`ecommerce-medallion-pipeline`](../../bundle/resources/ecommerce_pipeline.yml)
+job runs the existing Bronze ingestion, Silver transformation, and Gold
+transformation jobs in sequence. Each layer job remains independently
+runnable; Gold dimensions still run in parallel before the fact table.
+
 | Target | Catalog | Purpose |
 |---|---|---|
 | `dev` | `ecommerce_dev` | Development and validation |
@@ -29,8 +34,15 @@ Deployments use GitHub Actions:
 5. Run `databricks bundle deploy`.
 
 Pull requests targeting `main` run tests without deployment. Pushes to `develop`
-deploy to `dev`, while pushes to `main` validate and deploy to `prod`. Manual runs use
-the selected branch.
+run tests, validate, and deploy to `dev`; pushes to `main` validate and deploy
+to `prod`. Manual runs use the selected branch.
+
+## Local Spark Testing
+
+The [Dockerfile](../../docker/Dockerfile) provides Python 3.12, Java 17, and
+the dependencies in [requirements.txt](../../requirements.txt) for running
+the local Spark test suite in a container. See the
+[test instructions](../../README.md#run-tests) for build and run commands.
 
 ## Consequences
 
