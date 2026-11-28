@@ -1,8 +1,33 @@
 from io import StringIO
 from types import SimpleNamespace
 
+import pytest
+
+from common.catalog import ensure_catalog_structure
 from common.config import get_bronze_source_path, get_catalog, get_table_name
 from common.logger import get_logger
+
+
+def test_ensure_catalog_structure_creates_catalog_schemas_and_volume():
+    statements = []
+    spark = SimpleNamespace(sql=statements.append)
+
+    ensure_catalog_structure(spark, "ecommerce_dev")
+
+    assert statements == [
+        "CREATE CATALOG IF NOT EXISTS `ecommerce_dev`",
+        "CREATE SCHEMA IF NOT EXISTS `ecommerce_dev`.`bronze`",
+        "CREATE SCHEMA IF NOT EXISTS `ecommerce_dev`.`silver`",
+        "CREATE SCHEMA IF NOT EXISTS `ecommerce_dev`.`gold`",
+        "CREATE VOLUME IF NOT EXISTS `ecommerce_dev`.`bronze`.`raw`",
+    ]
+
+
+def test_ensure_catalog_structure_rejects_invalid_catalog_identifier():
+    spark = SimpleNamespace(sql=lambda query: None)
+
+    with pytest.raises(ValueError, match="Invalid catalog identifier"):
+        ensure_catalog_structure(spark, "ecommerce_dev; DROP CATALOG")
 
 
 def test_get_catalog_reads_catalog_widget():

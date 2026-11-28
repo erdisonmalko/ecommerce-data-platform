@@ -79,12 +79,17 @@ ecommerce-data-platform/
 
 ### Bronze
 
+- Creates the selected catalog, Bronze/Silver/Gold schemas, and `bronze.raw` volume if they do not exist.
 - Reads JSON source files from Unity Catalog volumes.
 - Adds `_ingestion_timestamp` and `_source_file`.
 - Appends records to Delta tables under the selected catalog:
   - `bronze.customers`
   - `bronze.products`
   - `bronze.orders`
+
+Delta tables are created automatically on their first `saveAsTable` write. The
+run-as service principal needs privileges to create catalogs, schemas, and volumes.
+The setup task creates the raw volume but does not upload source JSON files into it.
 
 ### Silver
 
