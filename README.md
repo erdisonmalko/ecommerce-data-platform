@@ -1,8 +1,8 @@
 # E-Commerce Data Platform
 
-A production-inspired e-commerce data platform built with **Databricks**, **PySpark**,
-**Delta Lake**, and **Unity Catalog**. The project uses Databricks Asset Bundles (DAB)
-and GitHub Actions to deploy a Medallion Architecture across development and production.
+A production-inspired e-commerce data platform built with **Databricks**, **PySpark**, **Delta Lake**, and **Unity Catalog**.
+
+The project uses Databricks Asset Bundles (DAB) and GitHub Actions to deploy and orchestrate a Medallion Architecture across development and production environments.
 
 ## Current Status
 
@@ -10,30 +10,38 @@ and GitHub Actions to deploy a Medallion Architecture across development and pro
 |---|---|
 | Synthetic customer, product, and order data | Implemented |
 | Bronze ingestion jobs | Implemented |
-| Silver cleansing and quarantine jobs | Implemented |
+| Silver cleansing, validation, and quarantine jobs | Implemented |
+| Gold dimensional model and fact table | Implemented |
+| Gold business-level validation queries | Validated |
 | Development and production bundle targets | Implemented |
 | GitHub Actions deployment workflow | Implemented |
-| Gold dimensions and fact table | Planned |
-| Automated PySpark tests | Planned |
+| Automated unit and Spark transformation tests | Implemented (CI configured) |
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-    Source["Synthetic JSON data"] --> Bronze["Bronze<br/>customer · product · order"]
-    Bronze --> Silver["Silver<br/>clean · validate · deduplicate · quarantine"]
-    Silver --> Gold["Gold<br/>dim_customer · dim_product · dim_date · fact_order"]
+    Source["Synthetic JSON data"] --> Bronze["Bronze<br/>Raw ingestion"]
+    Bronze --> Silver["Silver<br/>Clean · Validate · Deduplicate · Quarantine"]
+    Silver --> Gold["Gold<br/>Dimensional model"]
+
+    Gold --> DC["dim_customers"]
+    Gold --> DP["dim_products"]
+    Gold --> DD["dim_date"]
+    Gold --> FS["fact_sales"]
+
+    DC --> FS
+    DP --> FS
+    DD --> FS
 ```
 
 The platform separates raw ingestion, trusted transformation, and analytical modeling:
 
-- **Bronze:** append source records to Delta tables and add ingestion metadata.
-- **Silver:** normalize fields, validate required values and relationships, quarantine
-  invalid records, and keep one record per business key.
-- **Gold:** planned star-schema dimensions and fact table for analytics.
+- **Bronze:** appends source records to Delta tables and adds ingestion metadata.
+- **Silver:** normalizes fields, validates required values and relationships, quarantines invalid records, and deduplicates by business key.
+- **Gold:** builds a star schema with customer, product, and date dimensions connected to a sales fact table.
 
-See [Architecture](docs/architecture/README.md) and
-[Data model](docs/data-model/README.md) for details.
+See [Architecture](docs/architecture/README.md) and [Data model](docs/data-model/README.md) for details.
 
 ## Technology Stack
 
@@ -52,20 +60,18 @@ See [Architecture](docs/architecture/README.md) and
 
 ```text
 ecommerce-data-platform/
-├── data/raw/                     # Generated JSON source files
 ├── docs/                         # Architecture, data model, and contracts
-├── resources/                    # Bronze, Silver, and Gold job definitions
+├── bundle/
+│   ├── resources/                # Bronze, Silver, and Gold job definitions
+│   ├── src/                      # Bronze, Silver, Gold, and shared notebooks
+│   └── databricks.yml            # Bundle configuration
+├── data/raw/                     # Generated JSON source files
 ├── scripts/
 │   ├── python/                   # Synthetic data generators
 │   └── sql/                      # Unity Catalog setup
-├── src/
-│   ├── bronze/                   # Raw ingestion notebooks
-│   ├── silver/                   # Cleansing and validation notebooks
-│   ├── gold/                     # Planned dimensional modeling
-│   └── common/                   # Shared modules
-├── tests/                        # Test location
+├── tests/                        # Automated test location
 ├── .github/workflows/            # Databricks deployment workflow
-├── databricks.yml                # Bundle configuration
+├── requirements.txt              # Local Python dependencies
 └── README.md
 ```
 
@@ -90,14 +96,51 @@ ecommerce-data-platform/
 
 ### Gold
 
-The planned star schema is:
+The Gold layer implements a star schema:
 
-- `gold.dim_customers`
-- `gold.dim_products`
-- `gold.dim_date`
-- `gold.fact_orders`
+| Table | Description |
+|---|---|
+| `gold.dim_customers` | Customer dimension with surrogate keys |
+| `gold.dim_products` | Product dimension with surrogate keys |
+| `gold.dim_date` | Calendar dimension |
+| `gold.fact_sales` | Sales fact table with dimension keys and measures |
 
-Gold job definitions and transformations are not implemented yet.
+The fact table has a grain of **one row per order**.
+
+It includes:
+- `order_id`
+- `customer_key`
+- `product_key`
+- `date_key`
+- `quantity`
+- `unit_price`
+- `total_amount`
+
+The order-level `unit_price` is retained as a transaction-time snapshot, allowing historical sales amounts to remain independent of subsequent product price changes.
+
+Gold transformations are orchestrated through a Databricks Job. The three dimensions execute in parallel, followed by the fact table.
+
+## Gold Validation Results
+
+The development environment was validated using the generated dataset.
+
+| Gold table | Records |
+|---|---:|
+| `dim_customers` | 98,995 |
+| `dim_products` | 4,952 |
+| `dim_date` | 365 |
+| `fact_sales` | 486,656 |
+
+Business-level validation includes:
+
+- Revenue aggregation by product category.
+- Monthly sales performance.
+- Top 10 customers by revenue.
+- Revenue reconciliation between category aggregations and the fact table.
+
+**Validated total revenue: 1,800,210,384.78**
+
+Category-level revenue reconciles with fact-table revenue, with a difference of zero.
 
 ## Environments
 
@@ -106,7 +149,7 @@ Gold job definitions and transformations are not implemented yet.
 | `dev` | `ecommerce_dev` | Development and validation |
 | `prod` | `ecommerce_prod` | Production deployment |
 
-Jobs run as the service principal configured in `databricks.yml`.
+Jobs use the service principal configured in `bundle/databricks.yml`.
 
 ## Generate Source Data
 
@@ -131,6 +174,7 @@ python scripts/python/generate_orders.py
 Validate and deploy to the development target:
 
 ```bash
+cd bundle
 databricks bundle validate --target dev
 databricks bundle deploy --target dev
 ```
@@ -138,11 +182,33 @@ databricks bundle deploy --target dev
 Validate and deploy to production:
 
 ```bash
+cd bundle
 databricks bundle validate --target prod
 databricks bundle deploy --target prod
 ```
 
-GitHub Actions selects `prod` for pushes to `main` and `dev` for other branches.
+GitHub Actions runs tests for pull requests targeting `main` without deploying. Pushes
+to `develop` run tests and deploy to `dev`; pushes to `main` validate and deploy to
+`prod`. Manual runs use the selected branch. Automatic runs are limited to bundle,
+test, dependency, and workflow changes.
+
+## Run Tests
+
+Run the Spark-free unit tests with:
+
+```bash
+pip install -r requirements.txt
+PYTHONPATH=bundle/src python -m pytest -q tests/test_common.py
+```
+
+Run the Spark transformation tests with Java 17 and local PySpark:
+
+```bash
+pip install -r requirements.txt
+PYTHONPATH=bundle/src SPARK_LOCAL_IP=127.0.0.1 python -m pytest -q tests/spark
+```
+
+GitHub Actions runs both test suites before deploying the bundle.
 
 ## Documentation
 
