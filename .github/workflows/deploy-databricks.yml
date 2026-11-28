@@ -1,69 +1,130 @@
 name: Deploy Databricks Bundle
 
-
 on:
-
   push:
-
+    branches:
+      - develop
+      - main
+    paths:
+      - bundle/src/**
+      - bundle/resources/**
+      - bundle/databricks.yml
+      - tests/**
+      - requirements.txt
+      - .github/workflows/deploy-databricks.yml
+  pull_request:
     branches:
       - main
-      - develop
-
-  pull_request:
-
+    paths:
+      - bundle/src/**
+      - bundle/resources/**
+      - bundle/databricks.yml
+      - tests/**
+      - requirements.txt
+      - .github/workflows/deploy-databricks.yml
+  workflow_dispatch:
 
 jobs:
-
-  deploy:
-
+  unit-tests:
+    if: github.event_name != 'push' || github.ref != 'refs/heads/main'
     runs-on: ubuntu-latest
-
-
-    env:
-
-      DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
-
-      DATABRICKS_CLIENT_ID: ${{ secrets.CLIENT_ID }}
-
-      DATABRICKS_CLIENT_SECRET: ${{ secrets.CLIENT_SECRET }}
-
-
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Install Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            .github/workflows/deploy-databricks.yml
+
+      - name: Install unit test dependency
+        run: python -m pip install pytest==8.4.2
+
+      - name: Run unit tests
+        env:
+          PYTHONPATH: bundle/src
+        run: python -m pytest -q tests/test_common.py
+
+  spark-tests:
+    if: github.event_name != 'push' || github.ref != 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            .github/workflows/deploy-databricks.yml
+
+      - name: Install Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install Spark test dependencies
+        run: python -m pip install pytest==8.4.2 pyspark==3.5.1
+
+      - name: Run Spark tests
+        env:
+          PYTHONPATH: bundle/src
+          SPARK_LOCAL_IP: 127.0.0.1
+        run: python -m pytest -q tests/spark
+
+  deploy:
+    needs:
+      - unit-tests
+      - spark-tests
+    if: |
+      always() &&
+      github.event_name != 'pull_request' &&
+      (
+        (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
+        (needs.unit-tests.result == 'success' && needs.spark-tests.result == 'success')
+      )
+    runs-on: ubuntu-latest
+    env:
+      DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+      DATABRICKS_CLIENT_ID: ${{ secrets.CLIENT_ID }}
+      DATABRICKS_CLIENT_SECRET: ${{ secrets.CLIENT_SECRET }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
       - name: Install Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
-
       - name: Install Databricks CLI
-        run:
-          curl -fsSL https://raw.githubusercontent.com/databricks/setup-cli/main/install.sh | sh
+        run: curl -fsSL https://raw.githubusercontent.com/databricks/setup-cli/main/install.sh | sh
 
       - name: Verify Databricks CLI
-        run:
-          databricks --version
-
+        run: databricks --version
 
       - name: Determine deployment target
         id: target
         shell: bash
         run: |
-
           if [[ "${GITHUB_REF}" == "refs/heads/main" ]]; then
             echo "target=prod" >> $GITHUB_OUTPUT
           else
             echo "target=dev" >> $GITHUB_OUTPUT
           fi
 
-
       - name: Validate Bundle
-        run:
-          databricks bundle validate --target ${{ steps.target.outputs.target }}
+        run: databricks bundle validate --target ${{ steps.target.outputs.target }}
+        working-directory: bundle
 
       - name: Deploy Bundle
-        run:
-          databricks bundle deploy --target ${{ steps.target.outputs.target }}
+        run: databricks bundle deploy --target ${{ steps.target.outputs.target }}
+        working-directory: bundle

@@ -1,0 +1,30 @@
+
+resources:
+  jobs:
+    gold_transformation:
+      name: ecommerce-gold-transformation
+
+      parameters:
+        - name: catalog
+          default: ${var.catalog}
+
+      tasks:
+        - task_key: dim_customer
+          notebook_task:
+            notebook_path: ../src/gold/dim_customer.py
+
+        - task_key: dim_products
+          notebook_task:
+            notebook_path: ../src/gold/dim_products.py
+
+        - task_key: dim_date
+          notebook_task:
+            notebook_path: ../src/gold/dim_date.py
+
+        - task_key: fact_sales
+          depends_on:
+            - task_key: dim_customer
+            - task_key: dim_products
+            - task_key: dim_date
+          notebook_task:
+            notebook_path: ../src/gold/fact_sales.py
