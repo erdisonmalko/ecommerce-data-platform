@@ -1,5 +1,6 @@
-
 # Databricks notebook source
+
+
 from pyspark.sql import functions as F
 
 catalog = dbutils.widgets.get("catalog")
