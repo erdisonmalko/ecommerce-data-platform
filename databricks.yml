@@ -9,16 +9,9 @@ include:
 
 
 variables:
-
   catalog:
     description: Unity Catalog name
     default: ecommerce_dev
-
-
-  schema:
-    description: Default schema
-    default: bronze
-
 
   git_branch:
     description: Current git branch

@@ -5,7 +5,8 @@ from pyspark.sql import functions as F
 
 source_path = "/Volumes/ecommerce_dev/bronze/raw/products.json"
 
-target_table = "ecommerce_dev.bronze.products"
+catalog = dbutils.widgets.get("catalog")
+target_table = f"{catalog}.bronze.products"
 
 
 df = (
