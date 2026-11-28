@@ -10,9 +10,10 @@ without manual notebook and job configuration.
 
 ## Decision
 
-Manage Databricks resources with a Databricks Asset Bundle. The main bundle includes
-resources from `resources/*.yml`, and exposes the Unity Catalog name and execution
-identity as deployment variables.
+Manage Databricks resources with a Databricks Asset Bundle rooted at
+`bundle/databricks.yml`. The bundle includes job definitions from
+`bundle/resources/*.yml`, exposes the Unity Catalog name and execution identity as
+deployment variables, and syncs only `bundle/src/` to the workspace.
 
 | Target | Catalog | Purpose |
 |---|---|---|
@@ -26,6 +27,10 @@ Deployments use GitHub Actions:
 3. Select `prod` for `main` or `dev` for other branches.
 4. Run `databricks bundle validate`.
 5. Run `databricks bundle deploy`.
+
+Pull requests targeting `main` run tests without deployment. Pushes to `develop`
+deploy to `dev`, while pushes to `main` validate and deploy to `prod`. Manual runs use
+the selected branch.
 
 ## Consequences
 
