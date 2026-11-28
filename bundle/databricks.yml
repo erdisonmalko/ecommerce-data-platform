@@ -1,8 +1,6 @@
 bundle:
   name: ecommerce-data-platform
-
   databricks_cli_version: ">=0.230.0"
-
 
 include:
   - resources/*.yml
