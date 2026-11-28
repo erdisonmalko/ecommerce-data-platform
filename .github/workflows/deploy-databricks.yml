@@ -96,6 +96,7 @@ jobs:
       DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
       DATABRICKS_CLIENT_ID: ${{ secrets.CLIENT_ID }}
       DATABRICKS_CLIENT_SECRET: ${{ secrets.CLIENT_SECRET }}
+      BUNDLE_VAR_service_principal_id: ${{ secrets.CLIENT_ID }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4

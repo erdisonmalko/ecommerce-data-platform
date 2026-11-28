@@ -161,6 +161,10 @@ Category-level revenue reconciles with fact-table revenue, with a difference of 
 | `prod` | `ecommerce_prod` | Production deployment |
 
 Jobs use the service principal configured in `bundle/databricks.yml`.
+GitHub Actions reads the Databricks host and OAuth credentials from repository
+secrets. The `CLIENT_ID` secret also supplies the bundle's service-principal ID.
+For local bundle commands, provide Databricks CLI authentication and set
+`BUNDLE_VAR_service_principal_id` to the service principal application ID.
 
 ## Generate Source Data
 
@@ -202,6 +206,10 @@ GitHub Actions runs tests for pull requests targeting `main` without deploying. 
 to `develop` run tests and deploy to `dev`; pushes to `main` validate and deploy to
 `prod`. Manual runs use the selected branch. Automatic runs are limited to bundle,
 test, dependency, and workflow changes.
+
+## License
+
+This project is available under the [MIT License](LICENSE).
 
 ## Run Tests
 
